@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur, top.yukonga.miuix.kmp" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- 旧系统（≤Android 12）走传统存储权限；13+ 用「所有文件访问」 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 代理光标：无障碍服务未连接时用「显示在其他应用上层」兜底 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 后台继续跑：没有前台服务，进程会被系统冻成 cached，推理直接停摆 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- 熄屏后顶住 CPU，否则网络回调收不到，流式输出卡在半句 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 后台期间保持 Wi-Fi 高性能，避免被省电策略降频/断流 -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!--
+         保活服务的调用权限。
+         signature 级：只有本应用（同签名）能调；root/shell 因为 uid=0
+         在 AMS 里是「root gets to do everything」，不受这条限制。
+         这样既能被 root 看门狗拉起，又不会被别的普通应用随便启动。
+    -->
+    <permission
+        android:name="cxyra.agent.permission.KEEPALIVE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="cxyra.agent.permission.KEEPALIVE" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:usesCleartextTraffic="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BoardUIChat">
+
+        <!-- MainActivity：正常出现在后台任务列表里（excludeFromRecents 已按用户要求移除） -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.BoardUIChat">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+             运行保活服务：任务在跑时挂一条常驻通知，让进程保持 active。
+
+             exported 必须为 true：看门狗要在**进程已被杀掉**的时候把它拉起来，
+             而它是以 root（uid 0）身份调 am 的。虽然 root 能绕过非导出限制，
+             但显式导出更稳（不同 ROM 的 AMS 行为有差异），
+             再用 signature 级权限守住，普通应用照样起不来。
+        -->
+        <service
+            android:name=".TurnForegroundService"
+            android:exported="true"
+            android:permission="cxyra.agent.permission.KEEPALIVE"
+            android:stopWithTask="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <service
+            android:name=".CxyraAccessibilityService"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+    </application>
+
+</manifest>

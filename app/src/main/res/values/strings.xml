@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        桌面显示名只保留 Cxyra，不再带 .tool 后缀。
+        applicationId 仍是 cxyra.tool（改它会导致覆盖安装失败、清掉会话数据），
+        所以这里只动显示名，包名保持不动。
+    -->
+    <string name="app_name">Cxyra</string>
+    <string name="accessibility_service_description">Cxyra 使用无障碍服务读取当前界面的控件信息，用于界面识别与自动化操作。数据仅在本机处理。</string>
+</resources>

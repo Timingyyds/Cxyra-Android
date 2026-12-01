@@ -1,0 +1,27 @@
+# 构建产物
+build/
+app/build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.log
+
+# 密钥与凭据
+.keys/
+*.keystore
+*.jks
+*.p12
+
+# 大体积二进制（自行补齐，见 README）
+app/src/main/jniLibs/
+app/src/main/assets/bootstrap-aarch64.zip
+app/src/main/assets/sherpa/
+app/src/main/assets/ff9/
+app/src/main/assets/particle/*.ttf
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
